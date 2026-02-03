@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Il Nuovo Yrigoyen - Heladería</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root { --naranja-vial: #FF8C00; }
+        .modal-seguridad { background-color: var(--naranja-vial); color: white; }
+        .tab-active { border-bottom: 4px solid #ef4444; font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+
+<div id="banner-operativo" class="text-white text-center p-2 font-bold text-sm"></div>
+
+<div id="app" class="max-w-md mx-auto bg-white min-h-screen shadow-lg relative pb-20">
+    
+    <div id="pantalla-login" class="p-6 pt-10">
+        <h1 class="text-3xl font-black text-red-600 mb-2 italic">IL NUOVO YRIGOYEN</h1>
+        <p class="text-gray-600 mb-8 font-medium">Auténtico helado artesanal.</p>
+        
+        <div id="saludo-recurrente" class="hidden bg-red-50 p-4 rounded-lg mb-6 border border-red-200">
+            <p class="text-red-700 font-bold" id="txt-saludo"></p>
+            <button onclick="usarDatosGuardados()" class="mt-2 w-full bg-red-600 text-white py-2 rounded font-bold">¡PEDIR AL DOMICILIO DE SIEMPRE!</button>
+            <button onclick="resetDatos()" class="mt-2 w-full text-xs text-gray-500 underline">No soy yo / Cambiar datos</button>
+        </div>
+
+        <div class="space-y-4">
+            <input type="text" id="nombre" placeholder="Tu nombre" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+            <input type="tel" id="telefono" placeholder="Tu celular (WhatsApp)" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-red-500 outline-none">
+            <button onclick="identificarUsuario()" class="w-full bg-red-600 text-white py-4 rounded-xl font-black text-lg shadow-lg">INGRESAR</button>
+        </div>
+        
+        <button id="btn-cartelera" class="hidden mt-10 w-full p-4 border-2 border-dashed border-red-300 rounded-lg text-red-600 font-bold flex items-center justify-center gap-2">
+            🎡 CARTELERA BARRIAL
+        </button>
+    </div>
+
+    <div id="pantalla-logistica" class="hidden p-6">
+        <h2 class="text-xl font-bold mb-6">¿Cómo recibís tu helado?</h2>
+        <div class="grid grid-cols-2 gap-4">
+            <button onclick="setModo('RETIRO')" class="p-8 border-2 rounded-xl flex flex-col items-center gap-2 hover:border-red-500 focus:bg-red-50">
+                <span class="text-3xl">🏠</span>
+                <span class="font-bold">Retiro Local</span>
+            </button>
+            <button onclick="setModo('ENVIO')" class="p-8 border-2 rounded-xl flex flex-col items-center gap-2 hover:border-red-500 focus:bg-red-50">
+                <span class="text-3xl">🛵</span>
+                <span class="font-bold">Envío Domicilio</span>
+            </button>
+        </div>
+        
+        <div id="form-envio" class="hidden mt-6 space-y-4">
+            <div class="flex gap-2">
+                <button onclick="setLocalidad('LANUS')" id="btn-lanus" class="flex-1 py-2 border rounded font-bold">LANÚS</button>
+                <button onclick="setLocalidad('AVELLANEDA')" id="btn-avellaneda" class="flex-1 py-2 border rounded font-bold">AVELLANEDA</button>
+            </div>
+            <input type="text" id="direccion" placeholder="Calle y Altura" class="w-full p-3 border rounded-lg">
+            <div id="mapa-mock" class="w-full h-32 bg-gray-200 rounded flex items-center justify-center text-gray-400 text-xs italic">Simulación de Mapa (Validando KML...)</div>
+            <button onclick="confirmarDireccion()" class="w-full bg-black text-white py-3 rounded-lg font-bold">CONFIRMAR UBICACIÓN</button>
+        </div>
+    </div>
+
+    <div id="modal-seguridad" class="hidden fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-6 z-50">
+        <div class="modal-seguridad p-8 rounded-2xl w-full max-w-sm text-center">
+            <span class="text-5xl">⚠️</span>
+            <h2 class="text-2xl font-black mt-4 uppercase">¡Casi nos olvidamos!</h2>
+            <p class="mt-2 font-medium">¿Alguna indicación para el repartidor?</p>
+            <p class="text-xs opacity-90">(Piso, Depto, Timbre, reja o garage)</p>
+            <textarea id="ref-seguridad" class="w-full mt-4 p-3 rounded text-black outline-none" placeholder="Escribí acá..."></textarea>
+            <button onclick="cerrarSeguridad()" class="mt-6 w-full bg-white text-orange-600 py-3 rounded-xl font-black">CONTINUAR AL MENÚ</button>
+        </div>
+    </div>
+
+    <div id="pantalla-menu" class="hidden">
+        <div class="sticky top-0 bg-white shadow-sm p-4 z-10 flex justify-between items-center">
+            <span class="font-bold text-red-600">MENÚ PRODUCTOS</span>
+            <button onclick="verCarrito()" class="bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold">🛒 <span id="cart-count">0</span></button>
+        </div>
+        
+        <div id="catalogo" class="p-4 space-y-6">
+            </div>
+    </div>
+
+    <div id="pantalla-admin" class="hidden p-4">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">Panel de Control</h2>
+            <button onclick="cerrarSesionAdmin()" class="text-xs underline text-red-600">Cerrar</button>
+        </div>
+        
+        <div class="flex gap-4 mb-4 text-sm overflow-x-auto pb-2">
+            <button onclick="tabAdmin('pedidos')" class="tab-active p-2">Pedidos</button>
+            <button onclick="tabAdmin('config')" class="p-2">Config/Cupones</button>
+            <button onclick="tabAdmin('caja')" class="p-2">Cierre Caja</button>
+        </div>
+
+        <div id="admin-content">
+            </div>
+    </div>
+
+    <nav id="nav-bottom" class="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-white border-t flex justify-around p-3 text-xs font-bold text-gray-400">
+        <button onclick="irA('login')" class="flex flex-col items-center text-red-600"><span class="text-xl">👤</span>Mi Perfil</button>
+        <button onclick="irA('menu')" class="flex flex-col items-center"><span class="text-xl">🍦</span>Menú</button>
+        <button onclick="checkAdmin()" class="flex flex-col items-center"><span class="text-xl">⚙️</span>Admin</button>
+    </nav>
+
+</div>
+
+<script>
+/* DATA MAESTRA */
+const SABORES = {
+    agua: ["Limón al agua", "Frutilla al agua", "Ananá al agua", "Frutos rojos al agua", "Durazno al agua"],
+    crema: ["Americana", "Granizado", "Vainilla", "Chocolate", "Dulce de leche", "Bananita dolca", "Frutilla crema", "Choco Ron", "Menta granizada", "Oreo", "Choco Amargo", "Crema del cielo", "Mantecol", "Frutos del bosque", "Frutilla Reina"],
+    especiales: ["Choco Almendras", "Cereza", "Banana Split", "Crema Almendras", "Rocher", "Sambayón", "DDL Granizado", "Tramontana", "Crema flan", "Dulcemania", "Chocochelo", "Marroc", "Pistacho", "Nutella", "Choco Dubai", "Dulce Il Nuovo"]
+};
+
+const PRODUCTOS = [
+    { id: 'kilo', cat: 'POTES', nom: 'KILO', precio: 9500, sabores: 4 },
+    { id: 'medio', cat: 'POTES', nom: 'MEDIO', precio: 5500, sabores: 3 },
+    { id: 'cuarto', cat: 'POTES', nom: 'CUARTO', precio: 3000, sabores: 3 },
+    { id: 'cucu', cat: 'EXTRAS', nom: 'Cucuruchos x3', precio: 2000 },
+    { id: 'vaso', cat: 'EXTRAS', nom: 'Vasitos x4', precio: 1500 },
+    { id: 'pandulce', cat: 'EXCLUSIVOS', nom: 'Pan Dulce Relleno', precio: 12000 }
+];
+
+/* VARIABLES DE ESTADO */
+let usuarioActual = JSON.parse(localStorage.getItem('user_nuovo')) || null;
+let carrito = [];
+let pedidos = JSON.parse(localStorage.getItem('pedidos_nuovo')) || [];
+let settings = JSON.parse(localStorage.getItem('settings_nuovo')) || { carteleraUrl: "", carteleraEnabled: false, cupones: [] };
+
+/* LÓGICA DE INICIO */
+function initApp() {
+    updateBanner();
+    if(usuarioActual) {
+        document.getElementById('saludo-recurrente').classList.remove('hidden');
+        document.getElementById('txt-saludo').innerText = `¡Hola ${usuarioActual.nombre}! 🌟`;
+        if(settings.carteleraEnabled) document.getElementById('btn-cartelera').classList.remove('hidden');
+    }
+    renderCatalogo();
+}
+
+function identificarUsuario() {
+    const n = document.getElementById('nombre').value;
+    const t = document.getElementById('telefono').value;
+    if(!n || !t) return alert("Completá nombre y teléfono");
+    
+    usuarioActual = { nombre: n, tel: t, pedidosCount: 0, perfil: {} };
+    localStorage.setItem('user_nuovo', JSON.stringify(usuarioActual));
+    irA('logistica');
+}
+
+function irA(pantalla) {
+    document.querySelectorAll('#app > div').forEach(d => d.classList.add('hidden'));
+    document.getElementById('pantalla-' + pantalla).classList.remove('hidden');
+}
+
+/* LOGÍSTICA */
+let modoSeleccionado = "";
+let localidad = "";
+
+function setModo(m) {
+    modoSeleccionado = m;
+    if(m === 'ENVIO') document.getElementById('form-envio').classList.remove('hidden');
+    else irA('menu');
+}
+
+function setLocalidad(l) {
+    localidad = l;
+    document.getElementById('btn-lanus').className = l === 'LANUS' ? 'flex-1 py-2 bg-black text-white rounded font-bold' : 'flex-1 py-2 border rounded font-bold';
+    document.getElementById('btn-avellaneda').className = l === 'AVELLANEDA' ? 'flex-1 py-2 bg-black text-white rounded font-bold' : 'flex-1 py-2 border rounded font-bold';
+}
+
+function confirmarDireccion() {
+    if(!localidad || !document.getElementById('direccion').value) return alert("Completá localidad y dirección");
+    document.getElementById('modal-seguridad').classList.remove('hidden');
+}
+
+function cerrarSeguridad() {
+    document.getElementById('modal-seguridad').classList.add('hidden');
+    irA('menu');
+}
+
+/* BANNER Y HORARIOS */
+function updateBanner() {
+    const hora = new Date().getHours();
+    const banner = document.getElementById('banner-operativo');
+    if(hora >= 10 && hora < 14) {
+        banner.style.backgroundColor = 'red';
+        banner.innerText = "🔴 PREVENTA: Entregas 15-16hs (WA: 1165457345)";
+    } else if(hora >= 14 && hora < 19.5) {
+        banner.style.backgroundColor = 'orange';
+        banner.innerText = "🟡 Abrimos 19:30. Repartos desde 20:00 (WA: 1162526389)";
+    } else {
+        banner.style.backgroundColor = 'green';
+        banner.innerText = "🟢 ¡VENTA ACTIVA! Delivery sale 20:00hs";
+    }
+}
+
+/* CATÁLOGO */
+function renderCatalogo() {
+    const cat = document.getElementById('catalogo');
+    const categorias = [...new Set(PRODUCTOS.map(p => p.cat))];
+    
+    cat.innerHTML = categorias.map(c => `
+        <div class="mb-4">
+            <h3 class="font-black text-gray-400 text-xs mb-2 tracking-widest">${c}</h3>
+            ${PRODUCTOS.filter(p => p.cat === c).map(p => `
+                <div class="flex justify-between items-center p-4 bg-gray-50 rounded-xl mb-2">
+                    <div>
+                        <div class="font-bold">${p.nom}</div>
+                        <div class="text-red-600 font-bold">$${p.precio}</div>
+                    </div>
+                    <button onclick="agregarAlCarrito('${p.id}')" class="bg-red-600 text-white w-8 h-8 rounded-full font-bold">+</button>
+                </div>
+            `).join('')}
+        </div>
+    `).join('');
+}
+
+function agregarAlCarrito(id) {
+    const p = PRODUCTOS.find(x => x.id === id);
+    carrito.push({...p, sabores: []});
+    document.getElementById('cart-count').innerText = carrito.length;
+    alert(`Agregado: ${p.nom}. ¡No olvides elegir los sabores al finalizar!`);
+}
+
+/* ADMIN LOGIN */
+function checkAdmin() {
+    const pass = prompt("Clave de Administrador:");
+    if(pass === "888-888") {
+        document.getElementById('nav-bottom').classList.add('hidden');
+        irA('admin');
+        tabAdmin('pedidos');
+    } else {
+        alert("Clave incorrecta");
+    }
+}
+
+function cerrarSesionAdmin() {
+    document.getElementById('nav-bottom').classList.remove('hidden');
+    irA('login');
+}
+
+function tabAdmin(t) {
+    const content = document.getElementById('admin-content');
+    if(t === 'pedidos') {
+        content.innerHTML = `
+            <h3 class="font-bold mb-4">Seguimiento Kanban</h3>
+            <div class="space-y-4">
+                <div class="bg-blue-50 p-2 rounded">
+                    <h4 class="text-xs font-bold text-blue-500">NUEVOS</h4>
+                    <div id="list-nuevos"></div>
+                </div>
+                <div class="bg-green-50 p-2 rounded">
+                    <h4 class="text-xs font-bold text-green-500">EN CAMINO (Repartidor)</h4>
+                    <div id="list-camino"></div>
+                </div>
+            </div>
+        `;
+    }
+    if(t === 'config') {
+        content.innerHTML = `
+            <div class="space-y-6">
+                <div class="p-4 border rounded">
+                    <h4 class="font-bold mb-2">Cartelera Barrial</h4>
+                    <input type="text" id="conf-url" placeholder="URL del link" class="w-full p-2 border mb-2" value="${settings.carteleraUrl}">
+                    <label><input type="checkbox" id="conf-enabled" ${settings.carteleraEnabled ? 'checked' : ''}> Habilitar botón</label>
+                    <button onclick="saveConfig()" class="block mt-2 bg-black text-white px-4 py-1 rounded">Guardar</button>
+                </div>
+            </div>
+        `;
+    }
+}
+
+function saveConfig() {
+    settings.carteleraUrl = document.getElementById('conf-url').value;
+    settings.carteleraEnabled = document.getElementById('conf-enabled').checked;
+    localStorage.setItem('settings_nuovo', JSON.stringify(settings));
+    alert("Configuración guardada");
+}
+
+initApp();
+</script>
+</body>
+</html>
